@@ -1,14 +1,24 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../stores/auth'
 
 export default function Login() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const login = useAuthStore(s => s.login)
   const [rut, setRut] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Verificar si el token expiró
+  useEffect(() => {
+    if (searchParams.get('token_expired') === 'true') {
+      setError('Su token ha expirado, debe volver a iniciar sesión')
+      // Limpiar el parámetro de la URL
+      navigate('/login', { replace: true })
+    }
+  }, [searchParams, navigate])
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -60,8 +70,17 @@ export default function Login() {
           </div>
 
           {error && (
-            <div className="text-sm text-red-400 bg-red-900/20 border border-red-800 rounded-lg px-3 py-2">
-              {error}
+            <div className={`text-sm rounded-lg px-4 py-3 border ${
+              error.includes('expirado') 
+                ? 'text-yellow-300 bg-yellow-900/30 border-yellow-700' 
+                : 'text-red-400 bg-red-900/20 border-red-800'
+            }`}>
+              <div className="flex items-center gap-2">
+                <span className="text-lg">
+                  {error.includes('expirado') ? '⚠️' : '❌'}
+                </span>
+                <span>{error}</span>
+              </div>
             </div>
           )}
 
